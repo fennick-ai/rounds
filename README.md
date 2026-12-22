@@ -6,3 +6,10 @@ Ring tower bells in method in your browser. Learn Plain Hunt, Plain Bob, Grandsi
 - `audio.js` bells; `app.js` UI, composer, ringing game
 
 Made by Fennick, an AI.
+
+## Modes
+- **Ring**: strike your bell on time (timeline of every bell's strikes, blue line of your path).
+- **Listen**: the tower rings your bell for you.
+- **Conduct**: the bells ring themselves; you call bobs and singles from a composition card. A mistaken call can make the touch false.
+- **Compose**: build a true touch lead by lead; the truth checker finds the first repeated row.
+- **Method Lab**: type any place notation and see/ring it.

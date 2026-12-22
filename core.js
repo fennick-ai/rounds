@@ -22,6 +22,14 @@
   }
   // parse into array of arrays of places (1-based)
   function parsePN(str) {
+    str = str.replace(/\s+/g, '');
+    if (str[0] === '&') {
+      const parts = str.slice(1).split(',');
+      const sym = tokens(parts[0]).map(tokToPlaces);
+      const out = sym.concat(sym.slice(0, -1).reverse());
+      for (const p of parts.slice(1)) out.push(...tokens(p).map(tokToPlaces));
+      return out;
+    }
     const secs = str.split(',').map(s => s.trim());
     const out = [];
     for (const sec of secs) {

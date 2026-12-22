@@ -166,7 +166,7 @@
     if (S.touch === 'composed' && !composedOK(m.id)) S.touch = 'plain';
     chips($('#touchPick'), items, S.touch, v => { S.touch = v; renderSetup(); });
     $('#optLine').classList.toggle('on', S.line); $('#optVoice').classList.toggle('on', S.voice);
-    $('#btnCompose').style.display = COMPOSE_OK(m.id) ? '' : 'none';
+    $('#btnCompose').style.display = COMPOSE_OK(m.id) ? '' : 'none'; $('#btnConduct').style.display = COMPOSE_OK(m.id) ? '' : 'none';
     const st = save.best[`${m.id}|${S.bell}|${S.touch}`];
     $('#bestLine').textContent = st ? `Your best on bell ${S.bell}: ${'★'.repeat(st)}${'☆'.repeat(3 - st)}` : (m.bob ? '' : 'Plain hunt has no calls. Just hold your place.');
     const rows = S.touch === 'composed' ? C.generate(m, save.comps[m.id], { maxLeads: MAXLEADS }).rows.slice(0, m.leadLen + 1) : leadRows(m);
@@ -175,9 +175,59 @@
   }
   $('#optLine').onclick = () => { S.line = !S.line; save.opts.line = S.line; persist(); renderSetup(); };
   $('#optVoice').onclick = () => { S.voice = !S.voice; save.opts.voice = S.voice; persist(); renderSetup(); };
-  $('#btnRing').onclick = () => startRing(false);
-  $('#btnListen').onclick = () => startRing(true);
+  $('#btnRing').onclick = () => startRing('ring');
+  $('#btnListen').onclick = () => startRing('listen');
+  $('#btnConduct').onclick = () => startRing('conduct');
   $('#btnCompose').onclick = () => { openCompose(); };
+
+  // ---------- method lab ----------
+  const LAB = { n: 6, pn: 'x16x16x16,12', bell: 2 };
+  const LABPRE = {
+    'Plain Hunt': { 4: 'x14x14x14x14', 5: '5.1.5.1.5.1.5.1.5.1', 6: 'x16x16x16x16x16x16', 7: '7.1.7.1.7.1.7.1.7.1.7.1.7.1', 8: 'x18x18x18x18x18x18x18x18' },
+    'Plain Bob': { 4: 'x14x14,12', 5: '5.1.5.1.5,125', 6: 'x16x16x16,12', 7: '7.1.7.1.7.1.7,127', 8: 'x18x18x18x18,12' },
+    'Cambridge': { 6: 'x36x14x12x36x14x56,12', 8: 'x38x14x1258x36x14x58x16x78,12' },
+    'Little Bob': { 8: 'x14x14x14,18' },
+    'Reverse Canterbury': { 5: '3.1.5.1.5,12' }
+  };
+  function labEval() {
+    const out = { ok: false, msg: '' };
+    if (/[^1-8xX\-.,&\s]/.test(LAB.pn)) { out.msg = 'Only digits 1–8, x, -, . , and & are allowed.'; return out; }
+    let seq; try { seq = C.parsePN(LAB.pn); } catch (e) { out.msg = 'Could not read that notation.'; return out; }
+    if (!seq.length) { out.msg = 'Enter some place notation.'; return out; }
+    for (let i = 0; i < seq.length; i++) {
+      if (seq[i].some(p => p > LAB.n)) { out.msg = `Change ${i + 1} mentions a place beyond ${LAB.n} bells.`; return out; }
+      if (!C.validChange(seq[i], LAB.n)) { out.msg = `Change ${i + 1} (${seq[i].length ? seq[i].join('') : 'x'}) isn’t a legal change on ${LAB.n} bells: unplaced bells must pair up.`; return out; }
+    }
+    const m = { id: 'custom', name: 'Your method', stage: LAB.n, n: LAB.n, lead: seq, leadLen: seq.length, callIdx: seq.length - 1, blurb: 'A method you wrote in the Method Lab.' };
+    const g = C.generate(m, [], { maxLeads: 60 });
+    out.m = m; out.g = g; out.seq = seq;
+    const hunts = Array.from({ length: LAB.n }, (_, i) => i + 1).filter(b => { const rows = g.rows.slice(0, seq.length + 1); const p = rows.map(r => r.indexOf(b)); return p.every((v, i) => !i || Math.abs(v - p[i - 1]) <= 1); });
+    if (g.falseAt >= 0 && !g.came) out.msg = `It repeats a row at row ${g.falseAt} without coming round: false as a plain course.`;
+    else if (!g.came) out.msg = 'It doesn’t come back to rounds within 60 leads.';
+    else { out.ok = true; out.msg = `Lead length ${seq.length}. Plain course of ${g.length} rows (${g.leads + 1} leads) comes round${g.falseAt >= 0 ? ', but repeats a row (false)' : ' and is true'}.`; if (g.falseAt >= 0) out.ok = false; }
+    return out;
+  }
+  function renderLab() {
+    chips($('#labStage'), [4, 5, 6, 7, 8].map(n => [String(n), n]), LAB.n, v => { LAB.n = v; if (LAB.bell > v) LAB.bell = 2; renderLab(); });
+    chips($('#labBell'), Array.from({ length: LAB.n }, (_, i) => [String(i + 1), i + 1]), LAB.bell, v => { LAB.bell = v; renderLab(); });
+    chips($('#labPre'), Object.keys(LABPRE).map(k => [k, k, !LABPRE[k][LAB.n]]), null, k => { LAB.pn = LABPRE[k][LAB.n]; $('#labPN').value = LAB.pn; renderLab(); });
+    const r = labEval(), st = $('#labStatus');
+    st.className = 'status ' + (r.ok ? 'ok' : 'bad'); st.textContent = r.msg;
+    $('#labRing').disabled = !r.ok;
+    const d = $('#labDiag'); d.innerHTML = '';
+    if (r.m) {
+      const rows = r.g.rows.slice(0, Math.min(r.g.rows.length, r.seq.length + 1));
+      const cv2 = document.createElement('canvas'); d.appendChild(cv2);
+      drawDiagram(cv2, rows, LAB.n, [{ bell: 1, color: ROPE, width: 2 }, ...(LAB.bell !== 1 ? [{ bell: LAB.bell, color: '#1f5fc0', width: 3.2 }] : [])], { cw: 40, rh: Math.max(14, Math.min(24, 520 / rows.length)) });
+    }
+  }
+  $('#labPN').addEventListener('input', e => { LAB.pn = e.target.value; renderLab(); });
+  $$('[data-go="lab"]').forEach(b => b.addEventListener('click', () => { $('#labPN').value = LAB.pn; renderLab(); }));
+  $('#labRing').onclick = () => {
+    const r = labEval(); if (!r.ok) return;
+    C.BUILT.custom = r.m; S.id = 'custom'; S.bell = Math.min(LAB.bell, LAB.n); S.touch = 'plain';
+    show('setup'); renderSetup();
+  };
 
   // ---------- composer ----------
   let cCalls = [];
@@ -240,7 +290,7 @@
     if (!f) { $('#cStatus').textContent = 'No luck finding one within my search budget. Try a different set of calls.'; return; }
     cCalls = Array.from({ length: CELLS }, (_, i) => f[i] || ''); renderCompose();
   };
-  $('#cRing').onclick = () => { S.touch = 'composed'; renderSetup(); show('setup'); startRing(false); };
+  $('#cRing').onclick = () => { S.touch = 'composed'; renderSetup(); show('setup'); startRing('ring'); };
 
   // ---------- ringing ----------
   const R = { on: false };
@@ -256,38 +306,68 @@
 
   function Trow(r, I, n) { return r * n * I + Math.floor(r / 2) * I; }
 
-  function startRing(listen) {
-    A.init(); A.muted = false;
-    const m = M(), n = m.n, I = TEMPOS[S.tempo][1];
-    const calls = S.touch === 'composed' ? save.comps[m.id] : [];
+  function buildSeq(m, calls, I, bell) {
+    const n = m.n;
     let g = C.generate(m, calls, { maxLeads: MAXLEADS });
     const rounds = C.rounds(n);
-    if (m.practice) g = { rows: Array.from({ length: 21 }, () => rounds), callsAt: [], length: 20 };
+    if (m.practice) g = { rows: Array.from({ length: 21 }, () => rounds), callsAt: [], length: 20, falseAt: -1, came: true };
     const seq = [rounds, rounds, rounds, rounds].concat(g.rows.slice(1), [rounds, rounds, rounds]);
-    // positions
     const pos = seq.map(r => { const p = []; r.forEach((b, i) => p[b] = i); return p; });
     const T = seq.map((_, r) => Trow(r, I, n));
-    const callRows = {}; // seq idx -> 'b'|'s'
+    const callRows = {};
     for (const e of g.callsAt) callRows[e.row + 3] = e.type;
-    const lead0 = 3; // seq idx of first touch row (rounds)
     const strikes = [];
     seq.forEach((row, r) => row.forEach((b, i) => strikes.push({ r, b, p: i, t: T[r] + i * I })));
-    const my = []; // my strike expectations
-    seq.forEach((row, r) => my.push({ r, p: pos[r][S.bell], t: T[r] + pos[r][S.bell] * I, res: null }));
-    // per-bell strike times for the swing
+    const my = seq.map((row, r) => ({ r, p: pos[r][bell], t: T[r] + pos[r][bell] * I, res: null }));
     const bellT = Array.from({ length: n + 1 }, () => []);
     seq.forEach((row, r) => row.forEach((b, i) => bellT[b].push(T[r] + i * I)));
+    return { g, seq, pos, T, callRows, strikes, my, bellT, endT: T[seq.length - 1] + n * I + 1.6 };
+  }
+  function startRing(mode) {
+    A.init(); A.muted = false;
+    mode = mode || 'ring';
+    const listen = mode !== 'ring', conduct = mode === 'conduct';
+    const m = M(), n = m.n, I = TEMPOS[S.tempo][1];
+    let card = null;
+    if (conduct) {
+      card = composedOK(m.id) ? save.comps[m.id].slice() : (C.findTouch(m, TARGETS[m.id], Math.round(TARGETS[m.id] * 1.7), 600000) || []);
+      card = card.map(x => x || '');
+    }
+    const calls = conduct ? [] : S.touch === 'composed' ? save.comps[m.id] : [];
+    const bs = buildSeq(m, calls, I, S.bell);
     const lead = 4.2;
-    Object.assign(R, {
-      on: true, listen, m, n, I, seq, pos, T, strikes, my, bellT, callRows, g, lead0, bell: S.bell, ptr: 0, paused: false,
-      t0: A.now() + lead, sched: 0, flashes: [], presses: [], strays: 0, done: false, announced: {}, caption: null, callFlash: null, offs: [],
-      line: S.line, voice: S.voice, calls, lastRow: -1, endT: T[seq.length - 1] + n * I + 1.6
+    Object.assign(R, bs, {
+      on: true, mode, listen, conduct, card, decided: [], m, n, I, lead0: 3, bell: S.bell, paused: false,
+      t0: A.now() + lead, sched: 0, flashes: [], presses: [], strays: 0, done: false, announced: {}, caption: null, caption2: null, callFlash: null, offs: [],
+      line: S.line, voice: S.voice, calls, lastRow: -1, failed: false
     });
+    $('#conduct').style.display = conduct ? 'flex' : 'none';
     show('ring'); resize();
-    if (R.voice && !listen) setTimeout(() => A.say('Look to. Treble\'s going. She\'s gone.'), 100);
+    if (R.voice && mode === 'ring') setTimeout(() => A.say('Look to. Treble\'s going. She\'s gone.'), 100);
     else if (R.voice) setTimeout(() => A.say('Look to.'), 100);
     requestAnimationFrame(frame);
   }
+  function leadCallRow(L) { return L * R.m.leadLen + R.m.callIdx + 1 + 3; }
+  function windowOf(L) { const cr = leadCallRow(L); return [R.T[Math.max(0, cr - 9)] || 0, R.T[Math.max(0, cr - 3)] || 0, cr]; }
+  function activeLead(t) {
+    for (let L = 0; L < R.card.length + 1; L++) { const [o, c, cr] = windowOf(L); if (cr >= R.seq.length - 3) break; if (t >= o && t <= c) return L; }
+    return -1;
+  }
+  function conductCall(type) {
+    if (!R.on || !R.conduct || R.done || R.paused) return;
+    const t = A.now() - R.t0, L = activeLead(t);
+    if (L < 0) { R.caption2 = { txt: 'No call due yet', col: '#9b8650', t }; return; }
+    while (R.decided.length <= L) R.decided.push('');
+    R.decided[L] = R.decided[L] === type ? '' : type;
+    const bs = buildSeq(R.m, R.decided, R.I, R.bell);
+    // keep judged results for unchanged rows
+    bs.my.forEach((e, r) => { const o = R.my[r]; if (o && o.res && C.key(R.seq[r] || []) === C.key(bs.seq[r])) e.res = o.res; });
+    Object.assign(R, bs);
+    R.caption2 = { txt: R.decided[L] === 'b' ? 'Bob called' : R.decided[L] === 's' ? 'Single called' : 'Plain', col: R.decided[L] === 'b' ? '#ff7a5f' : R.decided[L] === 's' ? BLUE : '#cdbb97', t };
+    if (R.voice && R.decided[L]) A.say(R.decided[L] === 'b' ? 'Bob' : 'Single');
+  }
+  $('#btnBob').onclick = e => { e.stopPropagation(); conductCall('b'); };
+  $('#btnSingle').onclick = e => { e.stopPropagation(); conductCall('s'); };
   function rowNow(t) { // greatest r with T[r] <= t
     const T = R.T; let lo = 0, hi = T.length - 1, ans = -1;
     while (lo <= hi) { const mid = (lo + hi) >> 1; if (T[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
@@ -324,6 +404,8 @@
     if (e.code === 'Escape') { endRing(true); return; }
     if (e.code === 'KeyP') { togglePause(); return; }
     if (e.repeat) return;
+    if (e.code === 'KeyB') { conductCall('b'); return; }
+    if (e.code === 'KeyS') { conductCall('s'); return; }
     if (e.code === 'Space' || e.code === 'KeyF' || e.code === 'KeyJ' || e.code === 'Enter') { e.preventDefault(); press(); }
   };
   window.addEventListener('keydown', keyDown);
@@ -342,8 +424,8 @@
     R.on = false;
     try { speechSynthesis.cancel(); } catch (e) {}
     if (A.ctx && A.ctx.state === 'suspended') A.ctx.resume();
-    if (quit || R.listen) { show('setup'); renderSetup(); return; }
-    showResult();
+    if (quit || (R.listen && !R.conduct)) { show('setup'); renderSetup(); return; }
+    if (R.conduct) showConductResult(); else showResult();
   }
 
   function frame() {
@@ -366,7 +448,7 @@
       if (isMine && R.listen) { R.my[s.r].res = { d: 0, dn: 0, gr: grade(0), at: s.t }; }
     }
     // miss detection
-    for (let r = 0; r < R.my.length; r++) { const e = R.my[r]; if (!e.res && t > e.t + 0.62 * I) e.res = { missed: true, gr: { k: 'miss', pts: 0, txt: 'Missed', col: '#e0553f' } }; if (e.res == null) break; }
+    for (let r = 0; r < R.my.length; r++) { const e = R.my[r]; if (!R.listen && !e.res && t > e.t + 0.62 * I) e.res = { missed: true, gr: { k: 'miss', pts: 0, txt: 'Missed', col: '#e0553f' } }; if (e.res == null && !R.listen) break; if (e.res == null) break; }
     // narration
     const row = rowNow(t);
     if (row !== R.lastRow) {
@@ -375,7 +457,7 @@
       if (row === R.seq.length - 3) { R.caption = { txt: 'That\'s all', t }; if (R.voice) A.say('That\'s all'); }
     }
     // calls announced two rows ahead
-    for (const k in R.callRows) {
+    if (!R.conduct) for (const k in R.callRows) {
       const ci = +k, ann = Math.max(0, ci - 3);
       if (!R.announced[ci] && t >= R.T[ann]) {
         R.announced[ci] = 1; const ty = R.callRows[k];
@@ -383,6 +465,9 @@
         if (R.voice) A.say(ty === 'b' ? 'Bob' : 'Single');
       }
     }
+    if (R.conduct && !R.done && R.g.falseAt >= 0 && t >= R.T[R.g.falseAt + 3]) {
+      R.done = true; R.failed = true; R.caption = { txt: 'Stand!', t }; if (R.voice) A.say('That\'s false. Stand!');
+      R.callFlash = { txt: 'FALSE — STAND!', t, col: '#ff5a44' }; setTimeout(() => endRing(false), 2200); }
     if (t > R.endT && !R.done) { R.done = true; setTimeout(() => endRing(false), 300); }
     draw(t, false);
   }
@@ -458,10 +543,26 @@
     // caption / call flash in lane area
     if (t < 0) { c.fillStyle = '#efe3c8'; c.font = 'italic 22px Georgia'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(t < -2.2 ? 'Look to…' : t < -1 ? 'Treble’s going…' : 'She’s gone.', nowX + 30, laneM - laneH * 0.28); }
     if (R.caption && t - R.caption.t < 2.2) { c.fillStyle = `rgba(239,227,200,${1 - (t - R.caption.t) / 2.2})`; c.font = 'italic 24px Georgia'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(R.caption.txt, nowX + 30, laneM - laneH * 0.28); }
-    if (R.caption2 && t - R.caption2.t < 0.7) { c.fillStyle = R.caption2.col; c.globalAlpha = 1 - (t - R.caption2.t) / 0.7; c.font = 'bold 20px Georgia'; c.textAlign = 'center'; c.fillText(R.caption2.txt, nowX, laneT + laneH + 20); c.globalAlpha = 1; }
+    if (R.caption2 && t - R.caption2.t < 0.7) { c.fillStyle = R.caption2.col; c.globalAlpha = 1 - (t - R.caption2.t) / 0.7; c.font = 'bold 20px Georgia'; c.textAlign = 'center'; c.fillText(R.caption2.txt, nowX, laneT + laneH + (R.conduct ? 54 : 20)); c.globalAlpha = 1; }
 
     // row grid
-    const gTop = laneT + laneH + 34, gBot = H - 40;
+    if (R.conduct) {
+      const cyy = laneT + laneH + 6, nc = R.card.length, cw = Math.min(34, (W - 90) / Math.max(nc, 1)), x0 = 58, act = activeLead(t);
+      c.fillStyle = '#cdbb97'; c.font = 'italic 12px Georgia'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('card', 10, cyy + 13);
+      for (let L = 0; L < nc; L++) {
+        const [o, cl] = windowOf(L), exp = R.card[L], got = R.decided[L] || '', passed = t > cl;
+        const x = x0 + L * cw;
+        c.fillStyle = L === act ? '#d4a24a33' : '#ffffff0d'; c.fillRect(x, cyy, cw - 3, 26);
+        c.lineWidth = L === act ? 2.5 : 1.5;
+        c.strokeStyle = passed ? (got === exp ? '#7ec27a' : '#e0553f') : (L === act ? '#d4a24a' : '#ffffff25'); c.strokeRect(x, cyy, cw - 3, 26);
+        c.textAlign = 'center'; c.font = 'bold 14px Georgia';
+        c.fillStyle = exp === 'b' ? '#ff7a5f' : exp === 's' ? '#7fb6ff' : '#ffffff66';
+        c.fillText(exp === 'b' ? 'B' : exp === 's' ? 'S' : '–', x + (cw - 3) / 2, cyy + 14);
+        if (!passed && got) { c.fillStyle = got === 'b' ? '#ff7a5f' : '#7fb6ff'; c.beginPath(); c.arc(x + (cw - 3) / 2, cyy + 23, 2.4, 0, 7); c.fill(); }
+      }
+      if (act >= 0) { c.fillStyle = '#d4a24a'; c.font = 'bold 14px Georgia'; c.textAlign = 'left'; c.fillText('Lead ' + (act + 1) + ': ' + (R.card[act] === 'b' ? 'bob' : R.card[act] === 's' ? 'single' : 'plain') + (R.decided[act] ? '  (you: ' + (R.decided[act] === 'b' ? 'bob' : 'single') + ')' : ''), x0 + nc * cw + 4 > W - 130 ? 10 : x0 + nc * cw + 4, cyy + (x0 + nc * cw + 4 > W - 130 ? 38 : 13)); }
+    }
+    const gTop = laneT + laneH + (R.conduct ? 66 : 34), gBot = H - (R.conduct ? 90 : 40);
     const rowH = Math.max(18, Math.min(34, (gBot - gTop) / 14)), gW = Math.min(W - 24, n * 50 + 150), gL = (W - gW) / 2 + 60, colW = (gW - 120) / n;
     const rn = Math.max(0, rowNow(t));
     const nextT = R.T[Math.min(rn + 1, R.T.length - 1)], frac = rn >= R.T.length - 1 || t < 0 ? 0 : Math.max(0, Math.min(1, (t - R.T[rn]) / (nextT - R.T[rn])));
@@ -533,6 +634,20 @@
   }
 
   // ---------- results ----------
+  function showConductResult() {
+    const card = R.card, dec = R.decided, g = R.g, m = R.m;
+    let hit = 0, miss = 0, extra = 0;
+    for (let i = 0; i < Math.max(card.length, dec.length); i++) { const e = card[i] || '', d = dec[i] || ''; if (e) { d === e ? hit++ : miss++; } else if (d) extra++; }
+    const truth = !R.failed && g.came && g.falseAt < 0, enough = g.length >= TARGETS[m.id];
+    const stars = !truth ? 0 : !enough ? 1 : (miss === 0 && extra === 0 ? 3 : 2);
+    const key = `${m.id}|c|conduct`; if (stars > (save.best[key] || 0)) { save.best[key] = stars; persist(); }
+    $('#rTitle').textContent = !truth ? 'Stand! The touch went false' : stars === 3 ? 'Perfect conducting' : stars === 2 ? 'True, but off the card' : 'Round, but short';
+    $('#rStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    $('#rStats').innerHTML = `<div>Calls on the card <b>${card.filter(x => x).length}</b></div><div>Called right <b>${hit}</b></div><div>Missed or wrong <b>${miss}</b></div><div>Extra calls <b>${extra}</b></div><div>Rows rung <b>${truth ? g.length : Math.max(0, g.falseAt - 1)}</b></div><div>Goal <b>${TARGETS[m.id]}</b></div>`;
+    $('#rNote').textContent = !truth ? `Row ${g.falseAt} repeated an earlier row. A missed or mistaken call usually sends the bells somewhere they have already been. The only cure is to “stand” the bells and start again, which is exactly what real conductors do.` : stars === 3 ? 'Every call landed in its window and the bells came round in rounds.' : stars === 2 ? 'A different set of calls, but still true. A real conductor would take that.' : 'True, but short of the target length.';
+    $('#rGraph').innerHTML = '';
+    show('result');
+  }
   function showResult() {
     const my = R.my, n = my.length;
     const cnt = { perfect: 0, good: 0, ok: 0, off: 0, miss: 0 };
@@ -562,7 +677,7 @@
     c.fillStyle = '#ffffff77'; c.font = '10px Georgia'; c.fillText('late ↓', 4, h - 4); c.fillText('early ↑', 4, 12);
     show('result');
   }
-  $('#rAgain').onclick = () => startRing(false);
+  $('#rAgain').onclick = () => startRing(R.mode);
   $('#rBack').onclick = () => { show('setup'); renderSetup(); };
 
   window.__rounds = { R, press, A };

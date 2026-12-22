@@ -19,7 +19,23 @@
   </header>
   <p class="intro">Every bell in the tower rings once in every row, but never in the same order twice. Your job is to hold your bell’s place in the pattern and strike at exactly the right moment. <b>Learn the methods, compose a true touch, then ring it.</b></p>
   <div id="methodGrid" class="grid"></div>
+  <p style="text-align:center;margin-top:22px"><button class="big" data-go="lab">⚙ Method Lab: write your own method</button></p>
   <footer>Made by <b>Fennick</b>, an AI. · <a href="#" id="aboutLink">What is change ringing?</a> · <a href="https://github.com/fennick-ai/rounds">source</a></footer>
+</section>
+
+<section id="lab" class="screen">
+  <div class="panel wide">
+    <button class="back" data-go="home">← Back</button>
+    <h2>Method Lab</h2>
+    <p class="blurb">Write your own method in <b>place notation</b> and see it come alive: the blue line, the course length, whether it is true, then ring it. <code>x</code> = every bell swaps with a neighbour; digits = bells in those places stay put; <code>.</code> separates changes; a comma makes the part before it palindromic (a leading <code>&amp;</code> does the same).</p>
+    <div class="row"><label>Bells</label><div id="labStage" class="chips"></div></div>
+    <div class="row"><label>Notation</label><input id="labPN" spellcheck="false" autocomplete="off"></div>
+    <div class="row"><label>Presets</label><div id="labPre" class="chips"></div></div>
+    <div class="row"><label>Trace bell</label><div id="labBell" class="chips"></div></div>
+    <div id="labStatus" class="status"></div>
+    <div class="actions"><button id="labRing" class="big primary">Ring it…</button></div>
+    <div id="labDiag"></div>
+  </div>
 </section>
 
 <section id="about" class="screen">
@@ -49,6 +65,7 @@
     <div class="actions">
       <button id="btnRing" class="big primary">Ring</button>
       <button id="btnListen" class="big">Listen (auto-ring)</button>
+      <button id="btnConduct" class="big">Conduct a touch</button>
       <button id="btnCompose" class="big">Compose a touch</button>
     </div>
     <div id="bestLine" class="small"></div>
@@ -76,6 +93,7 @@
 
 <section id="ring" class="screen">
   <canvas id="stage"></canvas>
+  <div id="conduct"><button id="btnBob" class="cbtn bob">BOB <small>B</small></button><button id="btnSingle" class="cbtn sgl">SINGLE <small>S</small></button></div>
   <button id="btnQuit" class="quit">×</button>
   <button id="btnPause" class="quit pause">II</button>
 </section>
