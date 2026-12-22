@@ -74,7 +74,7 @@
       blurb: 'The same weave on six bells. Look for your bell in the line: a straight diagonal run, a pause at the back or front, then back again.' },
     { id: 'pbmin', name: 'Plain Bob Minimus', stage: 4, pn: 'x14x14,12', callAt: 'end', bob: [1, 4], single: [1, 2, 3, 4],
       blurb: 'Four bells and the simplest of all methods. The treble hunts; the others dodge in pairs. Twenty-four rows, and every one different.' },
-    { id: 'pbdoub', name: 'Plain Bob Doubles', stage: 5, pn: '5.1.5.1.5,125', callAt: 'end', bob: [1, 4, 5], single: [1, 2, 5],
+    { id: 'pbdoub', name: 'Plain Bob Doubles', stage: 5, pn: '5.1.5.1.5,125', callAt: 'end', bob: [1, 4, 5], single: [1, 2, 3],
       blurb: 'The method most ringers learn first. Treble hunts; the rest hunt, dodge, and make the long “places” at the back. Bobs and singles turn a 40-row course into a touch of 120.' },
     { id: 'grandsire5', name: 'Grandsire Doubles', stage: 5, pn: '3,1.5.1.5.1', callAt: 'start', bob: [1], single: [1, 2, 3],
       blurb: 'Older than Plain Bob and odder: no bell is in charge. The calls land right at the start of the lead. Said to be the first method ever written down properly (1650).' },

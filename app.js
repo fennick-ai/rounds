@@ -204,6 +204,7 @@
     const hunts = Array.from({ length: LAB.n }, (_, i) => i + 1).filter(b => { const rows = g.rows.slice(0, seq.length + 1); const p = rows.map(r => r.indexOf(b)); return p.every((v, i) => !i || Math.abs(v - p[i - 1]) <= 1); });
     if (g.falseAt >= 0 && !g.came) out.msg = `It repeats a row at row ${g.falseAt} without coming round: false as a plain course.`;
     else if (!g.came) out.msg = 'It doesn’t come back to rounds within 60 leads.';
+    else if (g.length < 4) out.msg = 'That method barely changes anything. Add more changes.';
     else { out.ok = true; out.msg = `Lead length ${seq.length}. Plain course of ${g.length} rows (${g.leads + 1} leads) comes round${g.falseAt >= 0 ? ', but repeats a row (false)' : ' and is true'}.`; if (g.falseAt >= 0) out.ok = false; }
     return out;
   }
@@ -324,6 +325,7 @@
     return { g, seq, pos, T, callRows, strikes, my, bellT, endT: T[seq.length - 1] + n * I + 1.6 };
   }
   function startRing(mode) {
+    clearTimeout(R.tm); $('#btnPause').textContent = 'II';
     A.init(); A.muted = false;
     mode = mode || 'ring';
     const listen = mode !== 'ring', conduct = mode === 'conduct';
@@ -421,6 +423,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && R.on && !R.paused && !R.done) togglePause(); });
 
   function endRing(quit) {
+    clearTimeout(R.tm); $('#btnPause').textContent = 'II';
     R.on = false;
     try { speechSynthesis.cancel(); } catch (e) {}
     if (A.ctx && A.ctx.state === 'suspended') A.ctx.resume();
@@ -467,8 +470,8 @@
     }
     if (R.conduct && !R.done && R.g.falseAt >= 0 && t >= R.T[R.g.falseAt + 3]) {
       R.done = true; R.failed = true; R.caption = { txt: 'Stand!', t }; if (R.voice) A.say('That\'s false. Stand!');
-      R.callFlash = { txt: 'FALSE — STAND!', t, col: '#ff5a44' }; setTimeout(() => endRing(false), 2200); }
-    if (t > R.endT && !R.done) { R.done = true; setTimeout(() => endRing(false), 300); }
+      R.callFlash = { txt: 'FALSE — STAND!', t, col: '#ff5a44' }; R.tm = setTimeout(() => endRing(false), 2200); }
+    if (t > R.endT && !R.done) { R.done = true; R.tm = setTimeout(() => endRing(false), 300); }
     draw(t, false);
   }
 
@@ -485,7 +488,7 @@
     // bells
     const L = Math.min(stripH * 0.62, W / n * 0.9);
     for (let b = 1; b <= n; b++) {
-      const x = (n === 1 ? 0.5 : (b - 1 + 0.5) / n) * W;
+      const x = (b - 0.5) / n * (W - 96);
       // order: show treble at left? ringers' circle. here bells in numeric order from left
       const ts = R.bellT[b];
       let ang = 0;
@@ -550,7 +553,7 @@
       const cyy = laneT + laneH + 6, nc = R.card.length, cw = Math.min(34, (W - 90) / Math.max(nc, 1)), x0 = 58, act = activeLead(t);
       c.fillStyle = '#cdbb97'; c.font = 'italic 12px Georgia'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('card', 10, cyy + 13);
       for (let L = 0; L < nc; L++) {
-        const [o, cl] = windowOf(L), exp = R.card[L], got = R.decided[L] || '', passed = t > cl;
+        const [o, cl, crr] = windowOf(L), exp = R.card[L], got = R.decided[L] || '', passed = crr < R.seq.length - 3 && t > cl;
         const x = x0 + L * cw;
         c.fillStyle = L === act ? '#d4a24a33' : '#ffffff0d'; c.fillRect(x, cyy, cw - 3, 26);
         c.lineWidth = L === act ? 2.5 : 1.5;
@@ -618,7 +621,7 @@
     const judged = R.my.filter(e => e.res), pts = judged.reduce((a, e) => a + e.res.gr.pts, 0);
     const acc = judged.length ? Math.round(pts / judged.length * 100) : 100;
     const rowTxt = rn >= 4 ? Math.min(rn - 3, R.g.length) : 0;
-    c.fillText(`${R.m.name} · bell ${R.bell}${R.listen ? ' (listening)' : ''}`, 14, H - 22);
+    c.fillText(W < 560 ? `bell ${R.bell}${R.listen ? ' (listening)' : ''}` : `${R.m.name} · bell ${R.bell}${R.listen ? ' (listening)' : ''}`, 14, H - 22);
     c.textAlign = 'right'; c.fillText(R.listen ? `row ${rowTxt}/${R.g.length}` : `row ${rowTxt}/${R.g.length} · accuracy ${acc}%`, W - 14, H - 22);
     if (!R.listen) {
       // offset gauge

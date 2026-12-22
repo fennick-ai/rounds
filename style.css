@@ -72,3 +72,4 @@ code{background:#0006;padding:1px 6px;border-radius:4px;color:#ffe3a0}
 .cbtn.bob{background:#7b2e22;border-color:#d4604b}.cbtn.sgl{background:#1f4f7a;border-color:#5aa0ff}
 #labPN{flex:1;min-width:240px;background:#120c07;border:1px solid #6b4f2b;border-radius:8px;color:#ffe3a0;font:16px ui-monospace,Menlo,Consolas,monospace;padding:9px 12px}
 #labPN:focus{outline:2px solid var(--brass)}
+@media(max-height:500px){#conduct{bottom:26px}.cbtn{font-size:14px;padding:5px 14px}.quit{width:30px;height:30px;font-size:14px}.quit.pause{right:46px}}
