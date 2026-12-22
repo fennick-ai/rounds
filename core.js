@@ -58,6 +58,8 @@
   // ---- methods ----
   // callAt: index inside the lead of the change the call modifies.
   const METHODS = [
+    { id: 'rounds6', name: 'Rounds', stage: 6, pn: '123456', practice: true, calls: false,
+      blurb: 'No changes at all: six bells ringing 1 2 3 4 5 6 over and over. Start here to feel the rhythm, the handstroke gap and the timing window.' },
     { id: 'hunt5', name: 'Plain Hunt Doubles', stage: 5, pn: '5.1.5.1.5.1.5.1.5.1', calls: false,
       blurb: 'Where every ringer starts. Everybody hunts: up to the back, then down to the front, never stopping. Five bells, a course of ten changes.' },
     { id: 'hunt6', name: 'Plain Hunt Minor', stage: 6, pn: 'x16x16x16x16x16x16', calls: false,
@@ -74,6 +76,11 @@
       blurb: 'Seven bells, with the tenor covering behind. Fourteen changes to a lead, a plain course of 84. Hard to keep your place.' },
     { id: 'pbmajor', name: 'Plain Bob Major', stage: 8, pn: 'x18x18x18x18,12', callAt: 'end', bob: [1, 4], single: [1, 2, 3, 4],
       blurb: 'The full octave: eight bells in the major scale. Sixteen changes to a lead, 112 to a plain course. The summit of this tower.' }
+    ,
+    { id: 'cammin', name: 'Cambridge Surprise Minor', stage: 6, pn: 'x36x14x12x36x14x56,12', callAt: 'end', bob: [1, 4], single: [1, 2, 3, 4],
+      blurb: 'A famous “Surprise” method: the treble weaves in and out and every bell makes places in every row. Twenty-four rows a lead, 120 in a plain course. Ring-only: it is a test of memory.' },
+    { id: 'cammajor', name: 'Cambridge Surprise Major', stage: 8, pn: 'x38x14x1258x36x14x58x16x78,12', callAt: 'end', bob: [1, 4], single: [1, 2, 3, 4],
+      blurb: 'The most rung Surprise method in the world. Thirty-two rows to the lead, 224 to the plain course. If you can ring this you can ring in most towers on earth.' }
   ];
 
   function buildMethod(m) {

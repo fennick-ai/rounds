@@ -87,7 +87,7 @@
     for (const mm of C.METHODS) {
       const b = document.createElement('button'); b.className = 'card';
       const st = starsFor(mm.id);
-      b.innerHTML = `<div class="stg">${mm.stage} bells · ${C.BUILT[mm.id].leadLen} rows/lead</div><h3>${mm.name}</h3><div class="stars">${'★'.repeat(st)}${save.done[mm.id] ? ' ✎' : ''}</div><p>${mm.blurb.split('. ')[0]}.</p><canvas></canvas>`;
+      b.innerHTML = `<div class="stg">${mm.stage} bells · ${mm.practice ? 'practice' : C.BUILT[mm.id].leadLen + ' rows/lead'}</div><h3>${mm.name}</h3><div class="stars">${'★'.repeat(st)}${save.done[mm.id] ? ' ✎' : ''}</div><p>${mm.blurb.split('. ')[0]}.</p><canvas></canvas>`;
       b.onclick = () => openSetup(mm.id);
       g.appendChild(b); miniLine(b.querySelector('canvas'), C.BUILT[mm.id]);
     }
@@ -162,7 +162,7 @@
     chips($('#bellPick'), Array.from({ length: m.n }, (_, i) => [String(i + 1) + (i === 0 ? ' (treble)' : i === m.n - 1 ? ' (tenor)' : ''), i + 1]), S.bell, v => { S.bell = v; renderSetup(); });
     chips($('#tempoPick'), TEMPOS.map(([l, v], i) => [l, i]), S.tempo, v => { S.tempo = v; save.opts.tempo = v; persist(); renderSetup(); });
     const items = [['Plain course', 'plain']];
-    if (m.bob) items.push(['My composed touch', 'composed', !composedOK(m.id)]);
+    if (m.bob && COMPOSE_OK(m.id)) items.push(['My composed touch', 'composed', !composedOK(m.id)]);
     if (S.touch === 'composed' && !composedOK(m.id)) S.touch = 'plain';
     chips($('#touchPick'), items, S.touch, v => { S.touch = v; renderSetup(); });
     $('#optLine').classList.toggle('on', S.line); $('#optVoice').classList.toggle('on', S.voice);
@@ -260,8 +260,9 @@
     A.init(); A.muted = false;
     const m = M(), n = m.n, I = TEMPOS[S.tempo][1];
     const calls = S.touch === 'composed' ? save.comps[m.id] : [];
-    const g = C.generate(m, calls, { maxLeads: MAXLEADS });
+    let g = C.generate(m, calls, { maxLeads: MAXLEADS });
     const rounds = C.rounds(n);
+    if (m.practice) g = { rows: Array.from({ length: 21 }, () => rounds), callsAt: [], length: 20 };
     const seq = [rounds, rounds, rounds, rounds].concat(g.rows.slice(1), [rounds, rounds, rounds]);
     // positions
     const pos = seq.map(r => { const p = []; r.forEach((b, i) => p[b] = i); return p; });
@@ -370,7 +371,7 @@
     const row = rowNow(t);
     if (row !== R.lastRow) {
       R.lastRow = row;
-      if (row === 2) { R.caption = { txt: 'Go ' + R.m.name, t }; if (R.voice) A.say('Go ' + R.m.name); }
+      if (row === 2 && !R.m.practice) { R.caption = { txt: 'Go ' + R.m.name, t }; if (R.voice) A.say('Go ' + R.m.name); }
       if (row === R.seq.length - 3) { R.caption = { txt: 'That\'s all', t }; if (R.voice) A.say('That\'s all'); }
     }
     // calls announced two rows ahead
