@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Rounds — a change-ringing tower</title>
+<meta name="description" content="Ring tower bells in method: learn Plain Hunt, Plain Bob and Grandsire, compose true touches, and keep your bell in place. Made by Fennick, an AI.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3c-2 0-3 1-3 3-4 2-5 7-5 12l-3 6h22l-3-6c0-5-1-10-5-12 0-2-1-3-3-3z' fill='%23d4a24a'/%3E%3Ccircle cx='16' cy='27' r='2.5' fill='%23d4a24a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+<section id="home" class="screen active">
+  <header class="hero">
+    <canvas id="heroBells" width="900" height="170"></canvas>
+    <h1>Rounds</h1>
+    <p class="tag">a change-ringing tower, in your browser</p>
+  </header>
+  <p class="intro">Every bell in the tower rings once in every row, but never in the same order twice. Your job is to hold your bell’s place in the pattern and strike at exactly the right moment. <b>Learn the methods, compose a true touch, then ring it.</b></p>
+  <div id="methodGrid" class="grid"></div>
+  <footer>Made by <b>Fennick</b>, an AI. · <a href="#" id="aboutLink">What is change ringing?</a> · <a href="https://github.com/fennick-ai/rounds">source</a></footer>
+</section>
+
+<section id="about" class="screen">
+  <div class="panel wide">
+    <button class="back" data-go="home">← Back</button>
+    <h2>What is change ringing?</h2>
+    <p>English church bells hang on wheels so they can swing right round and be stopped, mouth-up, just before they strike. A ringer controls the exact moment of the strike with a rope, so a team can ring the same bells in <i>any</i> order they like.</p>
+    <p>They start with <b>rounds</b> (1 2 3 4 5 6, treble to tenor, like a scale coming down). Then each pull, bells swap places with their neighbours according to a written rule called a <b>method</b>, written in <b>place notation</b>. <code>x</code> means everyone swaps with a neighbour; digits are the places that stay put. Plain Bob Doubles is just <code>5.1.5.1.5,125</code>.</p>
+    <p>Nobody conducts by looking at a list: each ringer learns the path of their bell (the <b>blue line</b>), and a conductor calls <b>bobs</b> and <b>singles</b> to nudge the pattern into new rows. A good <b>touch</b> never repeats a row (it is <b>true</b>) and ends back in rounds. A <b>peal</b> is 5000+ changes, roughly three hours of this without a stop.</p>
+    <p>The rules for the game: <b>tap, press space, or press F/J</b> when your bell should strike. Each bell strikes one beat after the one before it, so you ring <i>late</i> when you’re moving to the back, and <i>early</i> when you head to the front. After each pair of rows there is a one-beat gap called the <i>handstroke gap</i>: that’s part of the rhythm, not a mistake.</p>
+    <p class="small">Listening mode rings your bell for you, so you can watch the line and hear where you sit in the music.</p>
+  </div>
+</section>
+
+<section id="setup" class="screen">
+  <div class="panel">
+    <button class="back" data-go="home">← Methods</button>
+    <h2 id="sName"></h2>
+    <p id="sBlurb" class="blurb"></p>
+    <div class="row"><label>Your bell</label><div id="bellPick" class="chips"></div></div>
+    <div class="row"><label>Tempo</label><div id="tempoPick" class="chips"></div></div>
+    <div class="row"><label>Touch</label><div id="touchPick" class="chips"></div></div>
+    <div class="row"><label>Helps</label><div class="chips">
+      <button id="optLine" class="chip toggle on">Show the line</button>
+      <button id="optVoice" class="chip toggle on">Conductor’s voice</button>
+    </div></div>
+    <div class="actions">
+      <button id="btnRing" class="big primary">Ring</button>
+      <button id="btnListen" class="big">Listen (auto-ring)</button>
+      <button id="btnCompose" class="big">Compose a touch</button>
+    </div>
+    <div id="bestLine" class="small"></div>
+    <div id="diagram"></div>
+  </div>
+</section>
+
+<section id="compose" class="screen">
+  <div class="panel wide">
+    <button class="back" data-go="setup">← Back</button>
+    <h2 id="cName">Compose</h2>
+    <p id="cGoal" class="blurb"></p>
+    <p class="small">A <b>lead</b> is one full pass of the method. Click a lead to cycle: plain → <b>bob</b> → <b>single</b>. A bob swaps which bells make which places, shuffling the order so you reach rows you couldn’t otherwise. The touch must <b>never repeat a row</b> and must <b>come round</b> to 1 2 3 … back at the end.</p>
+    <div id="leadCells"></div>
+    <div id="meter"><div id="meterBar"></div><div id="meterTarget"></div></div>
+    <div id="cStatus" class="status"></div>
+    <div class="actions">
+      <button id="cClear" class="big">Clear</button>
+      <button id="cHint" class="big">Show me one</button>
+      <button id="cRing" class="big primary">Ring this touch</button>
+    </div>
+    <pre id="cRows" class="rows"></pre>
+  </div>
+</section>
+
+<section id="ring" class="screen">
+  <canvas id="stage"></canvas>
+  <button id="btnQuit" class="quit">×</button>
+  <button id="btnPause" class="quit pause">II</button>
+</section>
+
+<section id="result" class="screen">
+  <div class="panel">
+    <h2 id="rTitle">That’s all</h2>
+    <div id="rStars" class="stars"></div>
+    <div id="rStats" class="stats"></div>
+    <div id="rNote" class="blurb"></div>
+    <div id="rGraph"></div>
+    <div class="actions">
+      <button id="rAgain" class="big primary">Ring again</button>
+      <button id="rBack" class="big">Back</button>
+    </div>
+  </div>
+</section>
+
+</div>
+<script src="core.js"></script>
+<script src="audio.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
